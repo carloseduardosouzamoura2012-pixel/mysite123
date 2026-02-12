@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>GitHub Site Creator PRO</title>
+<style>
+body{
+background:#0d1117;
+color:white;
+font-family:Arial;
+text-align:center;
+padding:20px;
+}
+input, textarea{
+width:90%;
+padding:12px;
+margin:8px;
+border-radius:8px;
+border:none;
+font-size:14px;
+}
+button{
+padding:12px 20px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+background:#238636;
+color:white;
+font-weight:bold;
+font-size:15px;
+}
+#status{
+margin-top:20px;
+font-weight:bold;
+}
+a{
+color:#58a6ff;
+}
+</style>
+</head>
+<body>
+
+<h1>🚀 GitHub Site Creator</h1>
+
+<input id="token" type="password" placeholder="Cole seu Token do GitHub aqui">
+<input id="repo" placeholder="Nome do site (ex: meusite)">
+<textarea id="conteudo" rows="10" placeholder="HTML do seu site aqui">
+<!DOCTYPE html>
+<html>
+<head>
+<title>Meu Site</title>
+</head>
+<body>
+<h1>Meu Site Funcionando 🚀</h1>
+<p>Criado automaticamente!</p>
+</body>
+</html>
+</textarea>
+
+<br>
+<button onclick="criarSite()">Criar Site</button>
+
+<div id="status"></div>
+
+<script>
+async function criarSite(){
+
+let token = document.getElementById("token").value.trim();
+let repo = document.getElementById("repo").value.trim();
+let conteudo = document.getElementById("conteudo").value;
+let status = document.getElementById("status");
+
+if(!token || !repo){
+status.innerHTML = "⚠️ Preencha token e nome do site.";
+return;
+}
+
+status.innerHTML = "🔄 Buscando usuário...";
+
+try{
+
+// Pega usuário automaticamente
+let userResponse = await fetch("https://api.github.com/user",{
+headers:{
+"Authorization":"token " + token
+}
+});
+
+let userData = await userResponse.json();
+let usuario = userData.login;
+
+if(!usuario){
+status.innerHTML = "❌ Token inválido.";
+return;
+}
+
+status.innerHTML = "📦 Criando repositório...";
+
+// Cria repositório
+await fetch("https://api.github.com/user/repos",{
+method:"POST",
+headers:{
+"Authorization":"token " + token,
+"Accept":"application/vnd.github+json"
+},
+body:JSON.stringify({
+name:repo,
+public:true
+})
+});
+
+status.innerHTML = "📄 Enviando index.html...";
+
+// Envia index.html
+await fetch(`https://api.github.com/repos/${usuario}/${repo}/contents/index.html`,{
+method:"PUT",
+headers:{
+"Authorization":"token " + token,
+"Accept":"application/vnd.github+json"
+},
+body:JSON.stringify({
+message:"Criando site automático",
+content:btoa(unescape(encodeURIComponent(conteudo)))
+})
+});
+
+status.innerHTML = "🌍 Ativando GitHub Pages...";
+
+// Ativa Pages
+await fetch(`https://api.github.com/repos/${usuario}/${repo}/pages`,{
+method:"POST",
+headers:{
+"Authorization":"token " + token,
+"Accept":"application/vnd.github+json"
+},
+body:JSON.stringify({
+source:{
+branch:"main",
+path:"/"
+}
+})
+});
+
+let url = `https://${usuario}.github.io/${repo}/`;
+
+status.innerHTML = `
+✅ Site criado com sucesso!<br><br>
+<a href="${url}" target="_blank">🔗 Entrar no Site</a><br><br>
+⏳ Pode demorar até 2 minutos para ficar online.
+`;
+
+// Apaga token da memória
+document.getElementById("token").value = "";
+
+}catch(e){
+status.innerHTML = "❌ Erro ao criar site.";
+console.error(e);
+}
+
+}
+</script>
+
+</body>
+</html>
